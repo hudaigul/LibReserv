@@ -1,0 +1,83 @@
+@model SeatResults
+@if (Model.Error is not null)
+{
+    <p class="surface">@Model.Error</p>
+}
+else
+{
+    var available = Model.Seats.Count(s => !s.Occupied);
+    var canBook = User.IsInRole(Roles.Member) && !Model.HasOwnBooking && available > 0;
+    <div class="seat-summary">
+        <h2>Salon planı</h2>
+        <p class="seat-heading">@Model.Date.ToString("dd.MM.yyyy") · @LibrarySchedule.HourLabel(Model.StartHour)</p>
+    </div>
+    @if (Model.HasOwnBooking)
+    {
+        <p class="notice">Bu saat için rezervasyonun var. <a asp-controller="Reservations" asp-action="Index">Rezervasyonlarımı gör</a></p>
+    }
+    @if (Model.Seats.Count == 0)
+    {
+        <p class="surface">Bu salona henüz koltuk eklenmemiş.</p>
+    }
+    else
+    {
+        <form asp-controller="Reservations" asp-action="Create" method="post" class="reserve-form seat-plan">
+            <input type="hidden" name="areaId" value="@Model.AreaId" />
+            <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="startHour" value="@Model.StartHour" />
+            <section class="floor-plan" aria-label="Masalar ve koltuklar">
+                <div class="floor-plan-header">
+                    <p class="floor-capacity"><strong>@available</strong> / @Model.Seats.Count koltuk müsait</p>
+                    <ul class="seat-legend" aria-label="Koltuk durumları">
+                        <li><span class="legend-swatch is-available"></span>Müsait</li>
+                        <li><span class="legend-swatch is-occupied"></span>Dolu</li>
+                        <li><span class="legend-swatch is-mine"></span>Senin rezervasyonun</li>
+                    </ul>
+                </div>
+                <fieldset class="table-grid">
+                    <legend class="visually-hidden">Rezervasyon için bir koltuk seç</legend>
+                    @foreach (var table in Model.Seats.GroupBy(s => s.TableNumber))
+                    {
+                        <div class="floor-table" role="group" aria-label="Masa @table.Key">
+                            <span class="table-surface" aria-hidden="true">Masa @table.Key.ToString("00")</span>
+                            @foreach (var seat in table)
+                            {
+                                var number = seat.Number.ToString("00");
+                                var status = seat.BookedByUser ? "Senin rezervasyonun" : seat.Occupied ? "Dolu" : "Müsait";
+                                var style = seat.BookedByUser ? "is-mine" : seat.Occupied ? "is-occupied" : "is-available";
+                                <div class="seat-position position-@seat.TablePosition">
+                                    @if (canBook && !seat.Occupied)
+                                    {
+                                        <label class="plan-seat @style">
+                                            <input type="radio" name="seatId" value="@seat.Id" data-seat-number="@number"
+                                                   aria-label="Koltuk @number, müsait" required />
+                                            <span class="plan-seat-number">@number</span>
+                                            <span class="plan-seat-status">@status</span>
+                                        </label>
+                                    }
+                                    else
+                                    {
+                                        <span class="plan-seat @style">
+                                            <span class="visually-hidden">Koltuk</span>
+                                            <span class="plan-seat-number">@number</span>
+                                            <span class="plan-seat-status">@status</span>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </fieldset>
+            </section>
+
+            @if (canBook)
+            {
+                <aside class="seat-selection">
+                    <h3>Koltuk seçimi</h3>
+                    <p class="seat-selection-label" role="status">Plandan bir koltuk seç.</p>
+                    <button type="submit" class="button seat-confirm">Rezervasyonu onayla</button>
+                </aside>
+            }
+        </form>
+    }
+}

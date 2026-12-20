@@ -1,0 +1,51 @@
+@model SeatPage
+@{
+    ViewData["Title"] = "Çalışma yeri ayırt";
+}
+<header class="page-header">
+    <h1>Çalışma yeri ayırt</h1>
+    <p>Salonunu ve saatini seç, planda müsait bir koltuğu ayırt.</p>
+</header>
+
+@if (Model.Areas.Count > 0 && Model.Hours.Count > 0)
+{
+    <form asp-action="Index" method="get" class="filters" id="seat-filters" data-results-url="@Url.Action("Results")">
+        <div>
+            <label for="areaId">Kütüphane ve salon</label>
+            <select name="areaId" id="areaId" required>
+                @foreach (var library in Model.Areas.GroupBy(a => a.Library))
+                {
+                    <optgroup label="@library.Key">
+                        @foreach (var area in library)
+                        {
+                            <option value="@area.Id" selected="@(area.Id == Model.Results.AreaId)">@area.Name</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="date">Tarih</label>
+            <input type="date" name="date" id="date" required value="@Model.Results.Date.ToString("yyyy-MM-dd")"
+                   min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.LastDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <label for="startHour">Saat (Türkiye)</label>
+            <select name="startHour" id="startHour" required>
+                @foreach (var hour in Model.Hours)
+                {
+                    <option value="@hour" selected="@(hour == Model.Results.StartHour)">@LibrarySchedule.HourLabel(hour)</option>
+                }
+            </select>
+        </div>
+        <button class="button secondary">Koltukları göster</button>
+    </form>
+}
+<div id="seat-feedback" class="feedback" role="status" aria-live="polite"></div>
+<section id="seat-results" aria-label="Koltuk seçimi ve müsaitlik">
+    <partial name="_Seats" model="Model.Results" />
+</section>
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/js/seats.js" asp-append-version="true"></script>
+}

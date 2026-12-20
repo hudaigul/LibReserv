@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · LibReserv</title>
+    <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <nav class="shell nav" aria-label="Ana menü">
+            <a class="brand" asp-controller="Seats" asp-action="Index">LibReserv</a>
+            <div class="nav-links">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Seats" asp-action="Index">Koltuk seç</a>
+                    @if (User.IsInRole(Roles.Member))
+                    {
+                        <a asp-controller="Reservations" asp-action="Index">Rezervasyonlarım</a>
+                    }
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <a asp-controller="Admin" asp-action="Index">Yönetim</a>
+                        <a asp-controller="Audit" asp-action="Index">İşlem kayıtları</a>
+                    }
+                    @if (User.IsInRole(Roles.LibraryManager))
+                    {
+                        <a asp-controller="LibraryManagement" asp-action="Index">Kütüphaneler</a>
+                    }
+                    <span class="nav-user">@User.Identity.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="button secondary compact">Çıkış yap</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Giriş yap</a>
+                    <a asp-controller="Account" asp-action="Register">Kayıt ol</a>
+                }
+            </div>
+        </nav>
+    </header>
+    <main class="shell main">
+        @if (TempData["Message"] is string message)
+        {
+            <p role="status" class="notice">@message</p>
+        }
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

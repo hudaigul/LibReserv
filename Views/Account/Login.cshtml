@@ -1,0 +1,20 @@
+@model LoginInput
+@{
+    ViewData["Title"] = "Giriş yap";
+}
+<section class="auth-panel">
+    <h1>Giriş yap</h1>
+    <p class="muted">Çalışma salonlarını ve rezervasyonlarını görüntüle.</p>
+    <form asp-action="Login" method="post" class="stack">
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="error"></div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" autocomplete="username" required />
+        <span asp-validation-for="Email" class="error"></span>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" required />
+        <span asp-validation-for="Password" class="error"></span>
+        <button class="button">Giriş yap</button>
+    </form>
+    <p class="auth-footer">Hesabın yok mu? <a asp-action="Register">Kayıt ol</a></p>
+</section>

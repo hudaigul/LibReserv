@@ -1,0 +1,51 @@
+@model LibraryDetail
+@{
+    ViewData["Title"] = Model.Name;
+}
+<header class="page-header split">
+    <div><h1>@Model.Name</h1><p>Kütüphane bilgilerini ve çalışma salonlarını düzenle.</p></div>
+    <a asp-action="Index" class="button secondary">Kütüphanelere dön</a>
+</header>
+<div class="management-grid">
+    <section class="surface">
+        <h2>Çalışma salonları</h2>
+        @if (Model.Areas.Count == 0)
+        {
+            <p class="muted">Henüz çalışma salonu eklenmemiş.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Salon</th><th>Koltuk</th></tr></thead>
+                    <tbody>
+                    @foreach (var area in Model.Areas)
+                    {
+                        <tr><td>@area.Name</td><td>@area.SeatCount</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <div class="management-forms">
+        <section class="surface">
+            <h2>Kütüphane adı</h2>
+            <form asp-action="Rename" asp-route-id="@Model.Id" method="post" class="stack">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name" class="error"></span>
+                <button class="button">Adı kaydet</button>
+            </form>
+        </section>
+        <section class="surface">
+            <h2>Salon ekle</h2>
+            <form asp-action="AddArea" asp-route-id="@Model.Id" method="post" class="stack">
+                <label asp-for="AreaName"></label>
+                <input asp-for="AreaName" maxlength="100" required />
+                <span asp-validation-for="AreaName" class="error"></span>
+                <button class="button">Salon ekle</button>
+            </form>
+        </section>
+    </div>
+</div>

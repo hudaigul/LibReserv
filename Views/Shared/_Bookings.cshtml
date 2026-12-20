@@ -1,0 +1,41 @@
+@model IReadOnlyList<BookingRow>
+@{
+    var admin = User.IsInRole(Roles.Admin);
+    var now = LibrarySchedule.Now;
+}
+<div class="surface table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Kütüphane ve salon</th><th>Koltuk</th><th>Tarih</th><th>Saat (Türkiye)</th>
+                @if (admin) { <th>Okuyucu</th> }
+                <th>Durum</th>
+                @if (!admin) { <th>İşlem</th> }
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Model)
+        {
+            <tr>
+                <td><strong>@row.Library</strong><br /><small class="muted">@row.Area</small></td>
+                <td>@row.SeatNumber.ToString("00")</td>
+                <td>@row.Date.ToString("dd.MM.yyyy")</td>
+                <td>@LibrarySchedule.HourLabel(row.StartHour)</td>
+                @if (admin) { <td>@row.Reader</td> }
+                <td><span class="status">@row.Status(now)</span></td>
+                @if (!admin)
+                {
+                    <td>
+                        @if (row.CanCancel(now))
+                        {
+                            <form asp-controller="Reservations" asp-action="Cancel" asp-route-id="@row.Id" method="post">
+                                <button class="button secondary compact">İptal et</button>
+                            </form>
+                        }
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

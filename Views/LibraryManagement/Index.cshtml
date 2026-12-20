@@ -1,0 +1,49 @@
+@model LibraryManagementPage
+@{
+    ViewData["Title"] = "Kütüphaneler";
+}
+<header class="page-header">
+    <h1>Kütüphaneler</h1>
+    <p>Kütüphaneleri ve çalışma salonlarını yönet.</p>
+</header>
+
+<div class="management-grid">
+    <section class="surface" aria-labelledby="library-list-heading">
+        <h2 id="library-list-heading">Kütüphane listesi</h2>
+        @if (Model.Libraries.Count == 0)
+        {
+            <p class="muted">Henüz kütüphane eklenmemiş.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Kütüphane</th><th>Salon</th><th>Koltuk</th><th>İşlem</th></tr></thead>
+                    <tbody>
+                    @foreach (var library in Model.Libraries)
+                    {
+                        <tr>
+                            <td><strong>@library.Name</strong></td>
+                            <td>@library.AreaCount</td>
+                            <td>@library.SeatCount</td>
+                            <td><a asp-action="Edit" asp-route-id="@library.Id" aria-label="@library.Name kütüphanesini yönet">Yönet</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="surface">
+        <h2>Yeni kütüphane</h2>
+        <form asp-action="Create" method="post" class="stack">
+            <label asp-for="Input.Name"></label>
+            <input asp-for="Input.Name" required />
+            <span asp-validation-for="Input.Name" class="error"></span>
+            <label asp-for="Input.FirstAreaName"></label>
+            <input asp-for="Input.FirstAreaName" required />
+            <span asp-validation-for="Input.FirstAreaName" class="error"></span>
+            <button class="button">Kütüphane ekle</button>
+        </form>
+    </section>
+</div>

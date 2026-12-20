@@ -1,0 +1,16 @@
+@model IReadOnlyList<BookingRow>
+@{
+    ViewData["Title"] = "Rezervasyonlarım";
+}
+<header class="page-header">
+    <h1>Rezervasyonlarım</h1>
+    <p>Ayırdığın koltukları ve geçmiş rezervasyonlarını burada görebilirsin.</p>
+</header>
+@if (Model.Count == 0)
+{
+    <p class="surface">Henüz rezervasyonun yok. <a asp-controller="Seats" asp-action="Index">Koltuk seç</a></p>
+}
+else
+{
+    <partial name="_Bookings" model="Model" />
+}

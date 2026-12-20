@@ -1,0 +1,29 @@
+@model SeatInput
+@{
+    ViewData["Title"] = "Koltuk ekle";
+}
+<section class="auth-panel">
+    <h1>Koltuk ekle</h1>
+    <form asp-action="AddSeat" method="post" class="stack">
+        <div asp-validation-summary="ModelOnly" class="error"></div>
+        <label asp-for="AreaId"></label>
+        <select asp-for="AreaId" required>
+            <option value="">Salon seçin</option>
+            @foreach (var library in Model.Areas.GroupBy(a => a.Library))
+            {
+                <optgroup label="@library.Key">
+                    @foreach (var area in library)
+                    {
+                        <option value="@area.Id">@area.Name</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <span asp-validation-for="AreaId" class="error"></span>
+        <label asp-for="Number"></label>
+        <input asp-for="Number" min="1" max="9999" required />
+        <span asp-validation-for="Number" class="error"></span>
+        <button class="button">Kaydet</button>
+        <a asp-action="Index">Yönetime dön</a>
+    </form>
+</section>
