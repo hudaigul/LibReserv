@@ -1,51 +1,81 @@
 @model LibraryDetail
 @{
     ViewData["Title"] = Model.Name;
+    var canUpdate = Roles.Allows(User, Roles.LibraryUpdate);
+    var canDelete = Roles.Allows(User, Roles.LibraryDelete);
+    var canManageSeats = Roles.Allows(User, Roles.Seats);
 }
+<a asp-action="Index">← Kütüphanelere dön</a>
 <header class="page-header split">
-    <div><h1>@Model.Name</h1><p>Kütüphane bilgilerini ve çalışma salonlarını düzenle.</p></div>
-    <a asp-action="Index" class="button secondary">Kütüphanelere dön</a>
-</header>
-<div class="management-grid">
-    <section class="surface">
-        <h2>Çalışma salonları</h2>
-        @if (Model.Areas.Count == 0)
-        {
-            <p class="muted">Henüz çalışma salonu eklenmemiş.</p>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Salon</th><th>Koltuk</th></tr></thead>
-                    <tbody>
-                    @foreach (var area in Model.Areas)
-                    {
-                        <tr><td>@area.Name</td><td>@area.SeatCount</td></tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-    <div class="management-forms">
-        <section class="surface">
-            <h2>Kütüphane adı</h2>
-            <form asp-action="Rename" asp-route-id="@Model.Id" method="post" class="stack">
-                <label asp-for="Name"></label>
-                <input asp-for="Name" required />
-                <span asp-validation-for="Name" class="error"></span>
-                <button class="button">Adı kaydet</button>
-            </form>
-        </section>
-        <section class="surface">
-            <h2>Salon ekle</h2>
-            <form asp-action="AddArea" asp-route-id="@Model.Id" method="post" class="stack">
-                <label asp-for="AreaName"></label>
-                <input asp-for="AreaName" maxlength="100" required />
-                <span asp-validation-for="AreaName" class="error"></span>
-                <button class="button">Salon ekle</button>
-            </form>
-        </section>
+    <div>
+        <h1>@Model.Name</h1>
+        <p>@Model.Areas.Count salon · @Model.Areas.Where(a => a.IsActive).Sum(a => a.SeatCount) aktif koltuk</p>
     </div>
-</div>
+    @if (canUpdate)
+    {
+        <details class="editor" open="@(!ViewData.ModelState.IsValid && ViewData.ModelState.ContainsKey("Name"))">
+            <summary>Kütüphane adını düzenle</summary>
+            <form asp-action="Rename" asp-route-id="@Model.Id" method="post" class="stack" data-edit>
+                <label asp-for="Name"></label>
+                <input asp-for="Name" data-original="@Model.Name" required />
+                <span asp-validation-for="Name" class="error"></span>
+                <button class="button">Kütüphane adını güncelle</button>
+            </form>
+        </details>
+    }
+</header>
+<section class="surface">
+    <div class="split area-toolbar">
+        <h2>Çalışma salonları</h2>
+        @if (Roles.Allows(User, Roles.LibraryCreate))
+        {
+            <form asp-action="AddArea" asp-route-id="@Model.Id" method="post" class="inline-actions">
+                <div>
+                    <label asp-for="AreaName">Yeni salon adı</label>
+                    <input asp-for="AreaName" placeholder="Örn. Grup Çalışma Salonu" maxlength="100" required />
+                    <span asp-validation-for="AreaName" class="error"></span>
+                </div>
+                <button class="button">+ Salon ekle</button>
+            </form>
+        }
+    </div>
+    @if (Model.Areas.Count == 0)
+    {
+        <p class="muted">Bu kütüphanede aktif salon yok.</p>
+    }
+    @foreach (var area in Model.Areas)
+    {
+        <div class="split inventory-row">
+            <div><strong>@area.Name</strong> <span class="status @(area.IsActive ? "" : "inactive")">@(area.IsActive ? "Aktif" : "Pasif")</span><br /><small>@area.SeatCount koltuk</small></div>
+            <div class="inline-actions">
+                @if (area.IsActive && canManageSeats)
+                {
+                    <a class="button secondary compact" asp-controller="Admin" asp-action="AddSeat" asp-route-id="@area.Id">Koltukları yönet</a>
+                }
+                @if (area.IsActive && canUpdate)
+                {
+                    <details class="editor">
+                        <summary>Adı düzenle</summary>
+                        <form asp-action="RenameArea" asp-route-id="@area.Id" method="post" class="stack" data-edit>
+                            <label for="name-@area.Id">Salon adı</label>
+                            <input id="name-@area.Id" name="areaName" value="@area.Name" maxlength="100" required />
+                            <button class="button compact">Salon adını güncelle</button>
+                        </form>
+                    </details>
+                }
+                @if (!area.IsActive && canDelete)
+                {
+                    <form asp-action="RestoreArea" asp-route-id="@area.Id" method="post">
+                        <button class="button compact">Aktif et</button>
+                    </form>
+                }
+                else if (canDelete)
+                {
+                    <form asp-action="DeactivateArea" asp-route-id="@area.Id" method="post" data-confirm="@area.Name ve tüm koltukları rezervasyona kapatılsın mı?">
+                        <button class="button danger compact">Pasife al</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</section>

@@ -23,10 +23,25 @@
                     @foreach (var library in Model.Libraries)
                     {
                         <tr>
-                            <td><strong>@library.Name</strong></td>
+                            <td><strong>@library.Name</strong><br />
+                                <span class="status @(library.IsActive ? "" : "inactive")">@(library.IsActive ? "Aktif" : "Pasif")</span></td>
                             <td>@library.AreaCount</td>
                             <td>@library.SeatCount</td>
-                            <td><a asp-action="Edit" asp-route-id="@library.Id" aria-label="@library.Name kütüphanesini yönet">Yönet</a></td>
+                            <td>
+                                <div class="inline-actions">
+                                    @if (library.IsActive)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@library.Id" class="button secondary compact">Salonlar ve detaylar</a>
+                                    }
+                                    @if (Roles.Allows(User, Roles.LibraryDelete))
+                                    {
+                                        <form asp-action="@(library.IsActive ? "Deactivate" : "Restore")" asp-route-id="@library.Id" method="post"
+                                              data-confirm="@(library.IsActive ? library.Name + " rezervasyona kapatılsın mı?" : library.Name + " tekrar açılsın mı?")">
+                                            <button class="button compact @(library.IsActive ? "danger" : "")">@(library.IsActive ? "Pasife al" : "Aktif et")</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
                         </tr>
                     }
                     </tbody>
@@ -34,6 +49,8 @@
             </div>
         }
     </section>
+    @if (Roles.Allows(User, Roles.LibraryCreate))
+    {
     <section class="surface">
         <h2>Yeni kütüphane</h2>
         <form asp-action="Create" method="post" class="stack">
@@ -41,9 +58,10 @@
             <input asp-for="Input.Name" required />
             <span asp-validation-for="Input.Name" class="error"></span>
             <label asp-for="Input.FirstAreaName"></label>
-            <input asp-for="Input.FirstAreaName" required />
+            <input asp-for="Input.FirstAreaName" placeholder="Örn. Sessiz Çalışma Salonu" required />
             <span asp-validation-for="Input.FirstAreaName" class="error"></span>
             <button class="button">Kütüphane ekle</button>
         </form>
     </section>
+    }
 </div>

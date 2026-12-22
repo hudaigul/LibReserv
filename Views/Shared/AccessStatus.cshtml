@@ -1,0 +1,43 @@
+@{
+    var code = Context.Response.StatusCode;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var title = code switch
+    {
+        403 => "Erişim reddedildi",
+        401 => "Oturum açmanız gerekiyor",
+        _ => "Sayfa bulunamadı"
+    };
+    ViewData["Title"] = title;
+}
+<section class="surface access-status" aria-labelledby="status-title">
+    <div class="status-code" aria-label="HTTP @code">@code</div>
+    <div>
+        <h1 id="status-title">@title</h1>
+        @if (code == 403)
+        {
+            <p>Hesabınızın bu sayfayı görüntüleme veya bu işlemi yapma yetkisi yok. Erişime ihtiyacınız varsa Süper Admin’den rollerinizi kontrol etmesini isteyin.</p>
+        }
+        else if (code == 404)
+        {
+            <p>Bağlantı hatalı olabilir veya aradığınız kayıt artık erişilebilir olmayabilir. Adresi kontrol edip tekrar deneyin.</p>
+        }
+        else
+        {
+            <p>Devam etmek için hesabınıza giriş yapın.</p>
+        }
+        <div class="inline-actions">
+            @if (signedIn && code != 401)
+            {
+                <a class="button" asp-controller="Seats" asp-action="Index">Koltuk seçimine dön</a>
+                @if (User.IsInRole(Roles.Member))
+                {
+                    <a class="button secondary" asp-controller="Reservations" asp-action="Index">Rezervasyonlarım</a>
+                }
+            }
+            else
+            {
+                <a class="button" asp-controller="Account" asp-action="Login">Giriş yap</a>
+            }
+        </div>
+    </div>
+</section>

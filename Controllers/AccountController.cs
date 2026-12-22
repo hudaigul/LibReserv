@@ -35,7 +35,7 @@ public class AccountController(LibReservContext db, IPasswordHasher<LibraryUser>
             return View(input);
 
         var email = NormalizeEmail(input.Email);
-        var user = await db.Users.Include(u => u.Role)
+        var user = await db.Users.Include(u => u.Role).Include(u => u.Roles)
             .SingleOrDefaultAsync(u => u.NormalizedEmail == email, cancellationToken);
 
         var result = hasher.VerifyHashedPassword(user ?? DummyUser, user?.PasswordHash ?? DummyHash, input.Password);
@@ -55,7 +55,7 @@ public class AccountController(LibReservContext db, IPasswordHasher<LibraryUser>
                 .ExecuteUpdateAsync(update => update.SetProperty(u => u.PasswordHash, updatedHash), cancellationToken);
         }
 
-        await SignInUser(user, user.Role.Name, cancellationToken);
+        await SignInUser(user, user.Roles.Select(r => r.Name).Append(user.Role.Name), cancellationToken);
         return Url.IsLocalUrl(input.ReturnUrl)
             ? LocalRedirect(input.ReturnUrl)
             : RedirectToAction("Index", "Seats");
@@ -96,7 +96,7 @@ public class AccountController(LibReservContext db, IPasswordHasher<LibraryUser>
             return View(input);
         }
 
-        await SignInUser(user, Roles.Member, cancellationToken);
+        await SignInUser(user, [Roles.Member], cancellationToken);
         return RedirectToAction("Index", "Seats");
     }
 
@@ -132,15 +132,11 @@ public class AccountController(LibReservContext db, IPasswordHasher<LibraryUser>
     }
 
     [HttpGet]
-    public IActionResult Denied()
-    {
-        Response.StatusCode = StatusCodes.Status403Forbidden;
-        return View();
-    }
+    public IActionResult Denied() => StatusCode(StatusCodes.Status403Forbidden);
 
     private static string NormalizeEmail(string email) => email.Trim().ToUpperInvariant();
 
-    private async Task SignInUser(LibraryUser user, string role, CancellationToken cancellationToken)
+    private async Task SignInUser(LibraryUser user, IEnumerable<string> roles, CancellationToken cancellationToken)
     {
         var sessionId = Guid.NewGuid();
         db.LoginLogoutLogs.Add(new() { UserId = user.Id, EventCode = LoginEvents.Login, SessionId = sessionId });
@@ -149,7 +145,7 @@ public class AccountController(LibReservContext db, IPasswordHasher<LibraryUser>
         [
             new(ClaimTypes.NameIdentifier, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new(ClaimTypes.Name, user.DisplayName),
-            new(ClaimTypes.Role, role),
+            .. roles.Distinct().Select(role => new Claim(ClaimTypes.Role, role)),
             new(LoginEvents.SessionClaim, sessionId.ToString("D"))
         ];
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

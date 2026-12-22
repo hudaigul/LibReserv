@@ -1,6 +1,6 @@
 @model IReadOnlyList<BookingRow>
 @{
-    var admin = User.IsInRole(Roles.Admin);
+    var admin = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
     var now = LibrarySchedule.Now;
 }
 <div class="surface table-wrap">

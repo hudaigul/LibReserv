@@ -99,7 +99,117 @@ label.plan-seat:hover { box-shadow: inset 0 0 0 1px var(--seat-border); }
 .management-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 1rem; align-items: start; }
 .management-grid h2 { margin-bottom: .65rem; }
 .management-forms { display: grid; gap: 1rem; }
+.inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.inline-actions select { width: auto; max-width: 100%; }
 @media (max-width: 720px) { .management-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) and (min-width: 641px) {
     .filters { grid-template-columns: 1fr 1fr; }
+}
+.management-grid > :only-child { grid-column: 1 / -1; }
+.management-grid > section { min-width: 0; }
+.nav-links { gap: .8rem; font-size: .94rem; }
+.search-row, .seat-tools, .area-toolbar form { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+.search-row { align-items: center; margin-bottom: 1.25rem; }
+.search-row input[type=search] { flex: 1 1 15rem; }
+.area-toolbar { margin-bottom: 1.3rem; }
+.area-toolbar label, .seat-tools label { display: block; margin-bottom: .35rem; }
+.seat-tools > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.inventory-row { border-top: 1px solid var(--line); padding: 1rem 0; }
+.inventory-row[hidden] { display: none; }
+.inventory-row small { color: var(--muted); }
+.editor summary { cursor: pointer; color: var(--green); font-weight: 650; padding: .5rem; }
+.editor[open] { background: #f3f6f0; border-radius: .6rem; padding: .65rem; }
+.editor .stack { margin: .5rem; }
+.button.danger { background: #fff8f5; color: #963d2b; border-color: #dfb9ac; }
+.button.danger:hover { background: #fce7df; filter: none; }
+@media (max-width: 640px) {
+    .seat-tools > *, .area-toolbar form, .area-toolbar form > *, .editor[open] { width: 100%; }
+    .inventory-row .inline-actions { width: 100%; }
+    .surface { padding: 1rem; }
+}
+.status.inactive { background: #eeeae4; color: #655b50; }
+.role-row, .role-picker { display: grid; gap: 1.25rem 1.75rem; }
+.role-row {
+    grid-template-columns: minmax(12rem, 1fr) 3fr;
+    align-items: start;
+    padding-block: 1.6rem;
+    overflow-wrap: anywhere;
+}
+.role-picker { grid-template-columns: 1fr auto; align-items: end; }
+.user-type { max-width: 22rem; }
+.user-type label, .role-picker legend {
+    display: block;
+    padding: 0;
+    font-size: .9rem;
+    font-weight: 650;
+    margin-bottom: .65rem;
+}
+.role-picker .button { min-height: 44px; }
+.role-picker fieldset {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.role-picker fieldset label {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-height: 60px;
+    padding: 1rem 1.15rem;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    line-height: 1.4;
+}
+.role-picker fieldset label:has(:checked) { background: #e8efe1; border-color: var(--green); }
+.role-picker fieldset label:hover { border-color: var(--green); }
+.role-picker input[type=checkbox] {
+    width: 1.25rem;
+    height: 1.25rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--green);
+}
+.role-picker small { display: block; }
+@media (max-width: 1020px) {
+    .role-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 780px) {
+    .role-picker fieldset { grid-template-columns: 1fr; gap: .8rem; }
+}
+@media (max-width: 560px) {
+    .role-picker { grid-template-columns: minmax(0, 1fr); }
+    .user-type { max-width: none; }
+    .role-picker .button { width: 100%; }
+}
+.access-status {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 3.5rem);
+    max-width: 880px;
+    margin: 5vh auto;
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+.status-code {
+    background: #e6eddf;
+    color: var(--green);
+    font: normal clamp(4rem, 9vw, 6rem)/1 Georgia, serif;
+    text-align: center;
+    padding: .65em .2em;
+    border-radius: .7rem;
+}
+.access-status h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.access-status p { color: var(--muted); line-height: 1.6; margin: 1rem 0 1.5rem; }
+@media (max-width: 660px) {
+    .access-status { grid-template-columns: 1fr; margin: 0 auto; }
+    .status-code { padding: .3em; }
 }

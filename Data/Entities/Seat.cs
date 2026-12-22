@@ -11,6 +11,8 @@ public partial class Seat
 
     public int Number { get; set; }
 
+    public bool IsActive { get; set; }
+
     public virtual ICollection<SeatBooking> SeatBookings { get; set; } = new List<SeatBooking>();
 
     public virtual StudyArea StudyArea { get; set; } = null!;

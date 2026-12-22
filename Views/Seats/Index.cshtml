@@ -9,7 +9,7 @@
 
 @if (Model.Areas.Count > 0 && Model.Hours.Count > 0)
 {
-    <form asp-action="Index" method="get" class="filters" id="seat-filters" data-results-url="@Url.Action("Results")">
+    <form asp-action="Index" method="post" class="filters" id="seat-filters" data-results-url="@Url.Action("Results")">
         <div>
             <label for="areaId">Kütüphane ve salon</label>
             <select name="areaId" id="areaId" required>

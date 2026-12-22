@@ -1,29 +1,67 @@
 @model SeatInput
 @{
-    ViewData["Title"] = "Koltuk ekle";
+    ViewData["Title"] = "Koltuk yönetimi";
+    var canCreate = Roles.Allows(User, Roles.SeatCreate);
+    var canUpdate = Roles.Allows(User, Roles.SeatUpdate);
+    var canDelete = Roles.Allows(User, Roles.SeatDelete);
 }
-<section class="auth-panel">
-    <h1>Koltuk ekle</h1>
-    <form asp-action="AddSeat" method="post" class="stack">
-        <div asp-validation-summary="ModelOnly" class="error"></div>
-        <label asp-for="AreaId"></label>
-        <select asp-for="AreaId" required>
-            <option value="">Salon seçin</option>
-            @foreach (var library in Model.Areas.GroupBy(a => a.Library))
-            {
-                <optgroup label="@library.Key">
-                    @foreach (var area in library)
-                    {
-                        <option value="@area.Id">@area.Name</option>
-                    }
-                </optgroup>
-            }
-        </select>
-        <span asp-validation-for="AreaId" class="error"></span>
-        <label asp-for="Number"></label>
-        <input asp-for="Number" min="1" max="9999" required />
-        <span asp-validation-for="Number" class="error"></span>
-        <button class="button">Kaydet</button>
-        <a asp-action="Index">Yönetime dön</a>
+<header class="page-header">
+    <h1>Koltuk yönetimi</h1>
+    <p>Devam eden veya yaklaşan rezervasyonu bulunan koltukların numarası ve aktifliği korunur.</p>
+</header>
+<section class="surface">
+    <form asp-action="AddSeat" asp-route-id="" method="post" class="inline-actions seat-tools" id="seat-tools">
+        <div>
+            <label asp-for="AreaId"></label>
+            <select asp-for="AreaId" required>
+                <option value="">Tüm salonlar</option>
+                @foreach (var area in Model.Areas)
+                {
+                    <option value="@area.Id">@area.Library · @area.Name</option>
+                }
+            </select>
+            <span asp-validation-for="AreaId" class="error"></span>
+        </div>
+        @if (canCreate)
+        {
+            <div>
+                <label asp-for="Number">Yeni koltuk numarası</label>
+                <input asp-for="Number" min="1" max="9999" required />
+                <span asp-validation-for="Number" class="error"></span>
+            </div>
+            <button class="button">+ Koltuk ekle</button>
+        }
     </form>
+    <p class="muted" id="seat-count" role="status">@Model.Seats.Count koltuk</p>
+    @foreach (var seat in Model.Seats)
+    {
+        <div class="split inventory-row" data-active="@(seat.IsActive ? "true" : "false")" data-area="@seat.AreaId" data-number="@seat.Number">
+            <div><strong>Koltuk @seat.Number.ToString("00")</strong> <span class="status @(seat.IsActive ? "" : "inactive")">@(seat.IsActive ? "Aktif" : "Pasif")</span><br /><small>@seat.Library · @seat.Area</small></div>
+            <div class="inline-actions">
+                @if (seat.IsActive && canUpdate)
+                {
+                    <details class="editor">
+                        <summary>Numarayı düzenle</summary>
+                        <form asp-action="Renumber" asp-route-id="@seat.Id" method="post" class="stack" data-edit>
+                            <label for="number-@seat.Id">Koltuk numarası</label>
+                            <input id="number-@seat.Id" name="number" type="number" value="@seat.Number" min="1" max="9999" required />
+                            <button class="button compact">Numarayı güncelle</button>
+                        </form>
+                    </details>
+                }
+                @if (!seat.IsActive && canDelete)
+                {
+                    <form asp-action="RestoreSeat" asp-route-id="@seat.Id" method="post">
+                        <button class="button compact">Aktif et</button>
+                    </form>
+                }
+                else if (canDelete)
+                {
+                    <form asp-action="DeactivateSeat" asp-route-id="@seat.Id" method="post" data-confirm="@seat.Area salonundaki @seat.Number numaralı koltuk pasife alınsın mı?">
+                        <button class="button danger compact">Pasife al</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
 </section>

@@ -9,5 +9,7 @@ public partial class Library
 
     public string Name { get; set; } = null!;
 
+    public bool IsActive { get; set; }
+
     public virtual ICollection<StudyArea> StudyAreas { get; set; } = new List<StudyArea>();
 }

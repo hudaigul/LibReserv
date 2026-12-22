@@ -1,0 +1,80 @@
+@model RoleManagementPage
+@{
+    ViewData["Title"] = "Yetki yönetimi";
+}
+<header class="page-header">
+    <h1>Yetki yönetimi</h1>
+    <p>Her kullanıcı için bir kullanıcı tipi seçin. Gerekiyorsa ek işlem yetkileri verin.</p>
+</header>
+<section class="surface">
+    <form asp-action="Index" method="post" class="search-row" role="search">
+        <label for="role-search">Ad veya e-posta</label>
+        <input id="role-search" name="search" value="@Model.Search" type="search" maxlength="254" />
+        <button class="button secondary">Ara</button>
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <a asp-action="Index">Tümünü göster</a>
+        }
+    </form>
+    @if (Model.Users.Count == 0)
+    {
+        <p>Kullanıcı bulunamadı.</p>
+    }
+    else
+    {
+        <p class="muted">Yönetici koltukları, kütüphane sorumlusu kütüphane ve salonları yönetebilir. İşaretlenen ek yetkiler tüm kütüphane, salon ve koltuklarda geçerlidir.</p>
+        @foreach (var user in Model.Users)
+        {
+            var selected = user.RoleIds;
+            var types = selected.Where(Roles.UserTypes.Contains).ToArray();
+            var currentType = types.Length == 1 ? types[0] : 0;
+            <section class="inventory-row role-row">
+                <div><strong>@user.DisplayName</strong><br /><small>@user.Email</small></div>
+                @if (selected.Contains(Roles.SuperAdminId))
+                {
+                    <span>Süper Admin · SQL Server üzerinden yönetilir</span>
+                }
+                else
+                {
+                    <form asp-action="Assign" asp-route-id="@user.Id" method="post" class="role-picker">
+                        <input type="hidden" name="search" value="@Model.Search" />
+                        @foreach (var role in selected)
+                        {
+                            <input type="hidden" name="currentRoleIds" value="@role" />
+                        }
+                        <div class="user-type">
+                            <label for="type-@user.Id">Kullanıcı tipi</label>
+                            <select id="type-@user.Id" name="userTypeId" required>
+                                @if (currentType == 0)
+                                {
+                                    <option value="">Tip seçin</option>
+                                }
+                                @foreach (var type in Roles.UserTypes)
+                                {
+                                    <option value="@type" selected="@(currentType == type)">@Roles.Label(type)</option>
+                                }
+                            </select>
+                            @if (currentType == 0)
+                            {
+                                <small>Önceki roller — @string.Join(", ", selected.Select(Roles.Label))</small>
+                            }
+                        </div>
+                        <fieldset>
+                            <legend>Ek işlem yetkileri</legend>
+                            @foreach (var role in Roles.Permissions)
+                            {
+                                <label>
+                                    <input type="checkbox" name="permissionIds" value="@role" checked="@selected.Contains(role)" />
+                                    @Roles.Label(role)
+                                </label>
+                            }
+                        </fieldset>
+                        <div>
+                            <button class="button compact">Yetkileri güncelle</button>
+                        </div>
+                    </form>
+                }
+            </section>
+        }
+    }
+</section>

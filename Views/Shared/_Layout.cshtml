@@ -18,14 +18,22 @@
                     {
                         <a asp-controller="Reservations" asp-action="Index">Rezervasyonlarım</a>
                     }
-                    @if (User.IsInRole(Roles.Admin))
+                    @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.SuperAdmin))
                     {
-                        <a asp-controller="Admin" asp-action="Index">Yönetim</a>
+                        <a asp-controller="Admin" asp-action="Index">Rezervasyonlar</a>
                         <a asp-controller="Audit" asp-action="Index">İşlem kayıtları</a>
                     }
-                    @if (User.IsInRole(Roles.LibraryManager))
+                    @if (Roles.Allows(User, Roles.Seats))
+                    {
+                        <a asp-controller="Admin" asp-action="AddSeat">Koltuklar</a>
+                    }
+                    @if (Roles.Allows(User, Roles.Libraries))
                     {
                         <a asp-controller="LibraryManagement" asp-action="Index">Kütüphaneler</a>
+                    }
+                    @if (User.IsInRole(Roles.SuperAdmin))
+                    {
+                        <a asp-controller="RoleManagement" asp-action="Index">Yetki yönetimi</a>
                     }
                     <span class="nav-user">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post">
@@ -47,6 +55,7 @@
         }
         @RenderBody()
     </main>
+    <script src="~/js/management.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -26,8 +26,8 @@ public class StudyAreaInput
     public string AreaName { get; set; } = "";
 }
 
-public record LibraryListRow(int Id, string Name, int AreaCount, int SeatCount);
-public record LibraryAreaRow(string Name, int SeatCount);
+public record LibraryListRow(int Id, string Name, int AreaCount, int SeatCount, bool IsActive);
+public record LibraryAreaRow(int Id, string Name, int SeatCount, bool IsActive);
 public record LibraryManagementPage(IReadOnlyList<LibraryListRow> Libraries, LibraryCreateInput Input);
 
 public class LibraryDetail : LibraryNameInput

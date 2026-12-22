@@ -27,6 +27,15 @@ CREATE TABLE dbo.Users (
     CreatedAt datetime2 NOT NULL CONSTRAINT DF_Users_CreatedAt DEFAULT SYSUTCDATETIME()
 );
 
+-- Users.RoleId remains the primary role, including SQL-only SuperAdmin.
+IF OBJECT_ID(N'dbo.AdditionalUserRoles', N'U') IS NULL
+CREATE TABLE dbo.AdditionalUserRoles (
+    UserId int NOT NULL CONSTRAINT FK_AdditionalUserRoles_Users REFERENCES dbo.Users(Id),
+    RoleId tinyint NOT NULL CONSTRAINT FK_AdditionalUserRoles_Roles REFERENCES dbo.Roles(Id),
+    CONSTRAINT PK_AdditionalUserRoles PRIMARY KEY (UserId, RoleId),
+    CONSTRAINT CK_AdditionalUserRoles_NoSuperAdmin CHECK (RoleId <> 4)
+);
+
 IF OBJECT_ID(N'dbo.Libraries', N'U') IS NULL
 CREATE TABLE dbo.Libraries (
     Id int IDENTITY CONSTRAINT PK_Libraries PRIMARY KEY,
@@ -48,6 +57,27 @@ CREATE TABLE dbo.Seats (
     Number int NOT NULL CONSTRAINT CK_Seats_Number CHECK (Number > 0),
     CONSTRAINT UQ_Seats_StudyArea_Number UNIQUE (StudyAreaId, Number)
 );
+
+IF COL_LENGTH(N'dbo.Libraries', N'IsActive') IS NULL
+    ALTER TABLE dbo.Libraries ADD IsActive bit NOT NULL CONSTRAINT DF_Libraries_IsActive DEFAULT (1);
+IF COL_LENGTH(N'dbo.StudyAreas', N'IsActive') IS NULL
+    ALTER TABLE dbo.StudyAreas ADD IsActive bit NOT NULL CONSTRAINT DF_StudyAreas_IsActive DEFAULT (1);
+IF OBJECT_ID(N'dbo.UQ_StudyAreas_Library_Name', N'UQ') IS NOT NULL
+    ALTER TABLE dbo.StudyAreas DROP CONSTRAINT UQ_StudyAreas_Library_Name;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.StudyAreas') AND name = N'UX_StudyAreas_ActiveName')
+    EXEC(N'CREATE UNIQUE INDEX UX_StudyAreas_ActiveName ON dbo.StudyAreas(LibraryId, Name) WHERE IsActive = 1');
+IF COL_LENGTH(N'dbo.Seats', N'IsActive') IS NULL
+    ALTER TABLE dbo.Seats ADD IsActive bit NOT NULL CONSTRAINT DF_Seats_IsActive DEFAULT (1);
+
+IF OBJECT_ID(N'dbo.UQ_Libraries_Name', N'UQ') IS NOT NULL
+    ALTER TABLE dbo.Libraries DROP CONSTRAINT UQ_Libraries_Name;
+IF OBJECT_ID(N'dbo.UQ_Seats_StudyArea_Number', N'UQ') IS NOT NULL
+    ALTER TABLE dbo.Seats DROP CONSTRAINT UQ_Seats_StudyArea_Number;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Libraries') AND name = N'UX_Libraries_ActiveName')
+    EXEC(N'CREATE UNIQUE INDEX UX_Libraries_ActiveName ON dbo.Libraries(Name) WHERE IsActive = 1');
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Seats') AND name = N'UX_Seats_ActiveAreaNumber')
+    EXEC(N'CREATE UNIQUE INDEX UX_Seats_ActiveAreaNumber ON dbo.Seats(StudyAreaId, Number) WHERE IsActive = 1');
 
 IF OBJECT_ID(N'dbo.BookingHours', N'U') IS NULL
 CREATE TABLE dbo.BookingHours (
@@ -124,7 +154,16 @@ FROM (VALUES
     (4, 'SeatAdded', N'Koltuk eklendi'),
     (5, 'LibraryAdded', N'Kütüphane eklendi'),
     (6, 'LibraryRenamed', N'Kütüphane adı güncellendi'),
-    (7, 'StudyAreaAdded', N'Çalışma salonu eklendi')
+    (7, 'StudyAreaAdded', N'Çalışma salonu eklendi'),
+    (8, 'RoleChanged', N'Kullanıcı yetkisi değiştirildi'),
+    (9, 'SeatDeactivated', N'Koltuk pasife alındı'),
+    (10, 'LibraryDeactivated', N'Kütüphane pasife alındı'),
+    (11, 'StudyAreaRenamed', N'Salon adı güncellendi'),
+    (12, 'StudyAreaDeactivated', N'Salon pasife alındı'),
+    (13, 'SeatRenumbered', N'Koltuk numarası güncellendi'),
+    (14, 'LibraryRestored', N'Kütüphane aktifleştirildi'),
+    (15, 'AreaRestored', N'Salon aktifleştirildi'),
+    (16, 'SeatRestored', N'Koltuk aktifleştirildi')
 ) AS events(Id, Code, Label)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.AuditEventTypes AS saved WHERE saved.Id = events.Id);
 
@@ -134,6 +173,12 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Id = 2)
     INSERT dbo.Roles (Id, Name) VALUES (2, N'Admin');
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Id = 3)
     INSERT dbo.Roles (Id, Name) VALUES (3, N'LibraryManager');
+IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Id = 4)
+    INSERT dbo.Roles (Id, Name) VALUES (4, N'SuperAdmin');
+
+INSERT dbo.Roles (Id, Name)
+SELECT r.Id, r.Name FROM (VALUES (5, N'Creator'), (6, N'Editor'), (7, N'Deactivator')) r(Id, Name)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Id = r.Id);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.BookingHours)
     INSERT dbo.BookingHours (StartHour) VALUES (9), (10), (11), (12), (13), (14), (15), (16), (17), (18);
@@ -174,15 +219,21 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        -- The user and seat locks serialize bookings in a consistent order.
-        DECLARE @RoleId tinyint, @LockedSeatId int;
+        -- Hold the library and seat locks until the reservation is committed.
+        DECLARE @RoleId tinyint, @LockedSeatId int, @LibraryId int, @AreaId int;
         SELECT @RoleId = RoleId FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = @UserId;
-        SELECT @LockedSeatId = Id FROM dbo.Seats WITH (UPDLOCK, HOLDLOCK) WHERE Id = @SeatId;
+        SELECT @LibraryId = a.LibraryId, @AreaId = a.Id
+        FROM dbo.Seats s JOIN dbo.StudyAreas a ON a.Id = s.StudyAreaId
+        WHERE s.Id = @SeatId;
+        IF EXISTS (SELECT 1 FROM dbo.Libraries WITH (HOLDLOCK) WHERE Id = @LibraryId AND IsActive = 1)
+           AND EXISTS (SELECT 1 FROM dbo.StudyAreas WITH (HOLDLOCK) WHERE Id = @AreaId AND IsActive = 1)
+            SELECT @LockedSeatId = Id FROM dbo.Seats WITH (UPDLOCK, HOLDLOCK) WHERE Id = @SeatId AND IsActive = 1;
 
         DECLARE @LocalNow datetime2 = CONVERT(datetime2, SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'Turkey Standard Time');
         DECLARE @Today date = CONVERT(date, @LocalNow);
 
-        IF @RoleId IS NULL OR @RoleId <> 1
+        IF @RoleId IS NULL OR (@RoleId <> 1 AND NOT EXISTS (
+            SELECT 1 FROM dbo.AdditionalUserRoles WHERE UserId = @UserId AND RoleId = 1))
             SET @Result = 5;
         ELSE IF @LockedSeatId IS NULL
             SET @Result = 1;

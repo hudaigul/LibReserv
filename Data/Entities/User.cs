@@ -26,4 +26,6 @@ public partial class User
     public virtual Role Role { get; set; } = null!;
 
     public virtual ICollection<SeatBooking> SeatBookings { get; set; } = new List<SeatBooking>();
+
+    public virtual ICollection<Role> Roles { get; set; } = new List<Role>();
 }

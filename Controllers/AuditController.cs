@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibReserv.Controllers;
 
-[Authorize(Roles = Roles.Admin)]
+[Authorize(Roles = Roles.AdminAccess)]
 public class AuditController(LibReservContext db) : Controller
 {
     [HttpGet]

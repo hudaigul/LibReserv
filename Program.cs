@@ -32,7 +32,6 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.LoginPath = "/Account/Login";
-    options.AccessDeniedPath = "/Account/Denied";
     options.Cookie.Name = "LibReserv.Auth";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
@@ -47,17 +46,30 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         var db = context.HttpContext.RequestServices.GetRequiredService<LibReservContext>();
         if (int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
-            var role = await db.Users.Where(u => u.Id == userId).Select(u => u.Role.Name)
+            var roles = await db.Users.Where(u => u.Id == userId)
+                .Select(u => new { Primary = u.Role.Name, Extra = u.Roles.Select(r => r.Name).ToList() })
                 .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
-            if (role is not null && principal!.IsInRole(role))
+            if (roles is not null && roles.Extra.Append(roles.Primary).ToHashSet()
+                    .SetEquals(principal!.FindAll(ClaimTypes.Role).Select(c => c.Value)))
                 return;
         }
 
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     };
-    options.Events.OnRedirectToLogin = context => RedirectOrStatus(context, StatusCodes.Status401Unauthorized);
-    options.Events.OnRedirectToAccessDenied = context => RedirectOrStatus(context, StatusCodes.Status403Forbidden);
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (IsDataRequest(context.Request))
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddAuthorization(options =>
@@ -76,6 +88,32 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseStatusCodePages(async status =>
+{
+    var context = status.HttpContext;
+    var code = context.Response.StatusCode;
+    if (code is not (401 or 403 or 404))
+        return;
+
+    context.Response.Headers.CacheControl = "no-store";
+    if (IsDataRequest(context.Request))
+    {
+        var message = code switch
+        {
+            401 => "Oturum açmanız gerekiyor.",
+            403 => "Bu işlem için yetkiniz yok.",
+            _ => "İstenen kayıt veya sayfa bulunamadı."
+        };
+        await context.Response.WriteAsJsonAsync(new { message });
+        return;
+    }
+
+    var action = new ActionContext(context, context.GetRouteData(),
+        new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
+    var page = new ViewResult { ViewName = "~/Views/Shared/AccessStatus.cshtml", StatusCode = code };
+    await page.ExecuteResultAsync(action);
+});
+
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -84,13 +122,10 @@ app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 app.MapControllerRoute("default", "{controller=Seats}/{action=Index}/{id?}");
 
+app.MapFallback("{**path}", () => Results.StatusCode(StatusCodes.Status404NotFound)).AllowAnonymous();
+
 app.Run();
 
-static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> context, int status)
-{
-    if (context.Request.Headers.XRequestedWith == "XMLHttpRequest")
-        context.Response.StatusCode = status;
-    else
-        context.Response.Redirect(context.RedirectUri);
-    return Task.CompletedTask;
-}
+static bool IsDataRequest(HttpRequest request) =>
+    request.Headers.XRequestedWith == "XMLHttpRequest" ||
+    request.GetTypedHeaders().Accept?.Any(type => type.MediaType == "application/json" && type.Quality != 0) == true;

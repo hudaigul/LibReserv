@@ -10,6 +10,17 @@ public static class AuditEvents
     public const byte LibraryAdded = 5;
     public const byte LibraryRenamed = 6;
     public const byte StudyAreaAdded = 7;
+    public const byte RoleChanged = 8;
+    public const byte SeatDeactivated = 9;
+    public const byte LibraryDeactivated = 10;
+
+    public const byte StudyAreaRenamed = 11;
+    public const byte StudyAreaDeactivated = 12;
+    public const byte SeatRenumbered = 13;
+
+    public const byte LibraryRestored = 14;
+    public const byte AreaRestored = 15;
+    public const byte SeatRestored = 16;
 
     public static int UserId(ClaimsPrincipal principal) =>
         int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);

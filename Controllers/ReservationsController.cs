@@ -17,7 +17,7 @@ public class ReservationsController(LibReservContext db) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var rows = await db.SeatBookings.Where(b => b.UserId == UserId)
+        var rows = await db.VisibleBookings().Where(b => b.UserId == UserId)
             .OrderByDescending(b => b.BookingDate).ThenByDescending(b => b.StartHour).ThenByDescending(b => b.Id)
             .Select(b => new BookingRow(b.Id, b.Seat.StudyArea.Library.Name, b.Seat.StudyArea.Name,
                 b.Seat.Number, "", b.BookingDate, b.StartHour, b.CancelledAt != null))
@@ -46,7 +46,7 @@ public class ReservationsController(LibReservContext db) : Controller
         var (status, message) = result.Value switch
         {
             0 => (200, "Koltuk ayrıldı. Rezervasyonlarım sayfasından takip edebilirsin."),
-            1 => (404, "Koltuk bulunamadı."),
+            1 => (404, "Koltuk rezervasyona açık değil."),
             2 => (400, "Bu tarih ve saat rezervasyona açık değil."),
             3 => (409, "Bu saat diliminde zaten bir rezervasyonun var."),
             4 => (409, "Bu koltuk az önce ayrıldı. Başka bir koltuk seçebilirsin."),

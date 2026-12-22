@@ -7,8 +7,51 @@ public static class Roles
     public const string Member = "Member";
     public const string Admin = "Admin";
     public const string LibraryManager = "LibraryManager";
+    public const string SuperAdmin = "SuperAdmin";
+    public const string AdminAccess = Admin + "," + SuperAdmin;
+    public const string LibraryAccess = LibraryManager + "," + SuperAdmin;
+    public const string LibraryCreate = LibraryAccess + ",Creator";
+    public const string LibraryUpdate = LibraryAccess + ",Editor";
+    public const string LibraryDelete = LibraryAccess + ",Deactivator";
+    public const string Libraries = LibraryAccess + ",Creator,Editor,Deactivator";
+    public const string SeatCreate = AdminAccess + ",Creator";
+    public const string SeatUpdate = AdminAccess + ",Editor";
+    public const string SeatDelete = AdminAccess + ",Deactivator";
+    public const string Seats = AdminAccess + ",Creator,Editor,Deactivator";
+
+    public static bool Allows(System.Security.Claims.ClaimsPrincipal user, string roles) =>
+        roles.Split(',').Any(user.IsInRole);
+
     public const byte MemberId = 1;
+    public const byte AdminId = 2;
+    public const byte LibraryManagerId = 3;
+    public const byte SuperAdminId = 4;
+
+    public const byte CreatorId = 5;
+    public const byte EditorId = 6;
+    public const byte DeactivatorId = 7;
+    public static IReadOnlyList<byte> UserTypes { get; } = [MemberId, AdminId, LibraryManagerId];
+    public static IReadOnlyList<byte> Permissions { get; } = [CreatorId, EditorId, DeactivatorId];
+
+    public static string Label(byte roleId) => roleId switch
+    {
+        MemberId => "Okuyucu",
+        AdminId => "Yönetici",
+        LibraryManagerId => "Kütüphane sorumlusu",
+        SuperAdminId => "Süper Admin",
+        CreatorId => "Yeni ekleme",
+        EditorId => "Güncelleme",
+        DeactivatorId => "Silme (pasife alma)",
+        _ => "Bilinmeyen rol"
+    };
 }
+
+public record RoleUserRow(int Id, string DisplayName, string Email, byte PrimaryRoleId, List<byte> ExtraRoles)
+{
+    public byte[] RoleIds => ExtraRoles.Append(PrimaryRoleId).Distinct().Order().ToArray();
+}
+public record RoleManagementPage(string? Search, IReadOnlyList<RoleUserRow> Users);
+public record SeatManagementRow(int Id, int AreaId, string Library, string Area, int Number, bool IsActive);
 
 public static class LibrarySchedule
 {
@@ -55,4 +98,5 @@ public class SeatInput
     public int Number { get; set; } = 1;
 
     public IReadOnlyList<StudyAreaOption> Areas { get; set; } = [];
+    public IReadOnlyList<SeatManagementRow> Seats { get; set; } = [];
 }

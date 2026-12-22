@@ -40,6 +40,7 @@
 
         lookup = $.ajax({
             url: filters.dataset.resultsUrl,
+            method: 'POST',
             data: $(filters).serialize(),
             dataType: 'html'
         }).done(html => {

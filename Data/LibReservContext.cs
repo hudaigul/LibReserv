@@ -71,8 +71,11 @@ public partial class LibReservContext : DbContext
 
         modelBuilder.Entity<Library>(entity =>
         {
-            entity.HasIndex(e => e.Name, "UQ_Libraries_Name").IsUnique();
+            entity.HasIndex(e => e.Name, "UX_Libraries_ActiveName")
+                .IsUnique()
+                .HasFilter("([IsActive]=(1))");
 
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Libraries_IsActive");
             entity.Property(e => e.Name).HasMaxLength(100);
         });
 
@@ -105,7 +108,11 @@ public partial class LibReservContext : DbContext
 
         modelBuilder.Entity<Seat>(entity =>
         {
-            entity.HasIndex(e => new { e.StudyAreaId, e.Number }, "UQ_Seats_StudyArea_Number").IsUnique();
+            entity.HasIndex(e => new { e.StudyAreaId, e.Number }, "UX_Seats_ActiveAreaNumber")
+                .IsUnique()
+                .HasFilter("([IsActive]=(1))");
+
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Seats_IsActive");
 
             entity.HasOne(d => d.StudyArea).WithMany(p => p.Seats)
                 .HasForeignKey(d => d.StudyAreaId)
@@ -147,8 +154,11 @@ public partial class LibReservContext : DbContext
 
         modelBuilder.Entity<StudyArea>(entity =>
         {
-            entity.HasIndex(e => new { e.LibraryId, e.Name }, "UQ_StudyAreas_Library_Name").IsUnique();
+            entity.HasIndex(e => new { e.LibraryId, e.Name }, "UX_StudyAreas_ActiveName")
+                .IsUnique()
+                .HasFilter("([IsActive]=(1))");
 
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_StudyAreas_IsActive");
             entity.Property(e => e.Name).HasMaxLength(100);
 
             entity.HasOne(d => d.Library).WithMany(p => p.StudyAreas)
@@ -169,10 +179,27 @@ public partial class LibReservContext : DbContext
                 .UseCollation("Latin1_General_100_BIN2");
             entity.Property(e => e.PasswordHash).HasMaxLength(512);
 
-            entity.HasOne(d => d.Role).WithMany(p => p.Users)
+            entity.HasOne(d => d.Role).WithMany(p => p.UsersNavigation)
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Users_Roles");
+
+            entity.HasMany(d => d.Roles).WithMany(p => p.Users)
+                .UsingEntity<Dictionary<string, object>>(
+                    "AdditionalUserRole",
+                    r => r.HasOne<Role>().WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.ClientSetNull)
+                        .HasConstraintName("FK_AdditionalUserRoles_Roles"),
+                    l => l.HasOne<User>().WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.ClientSetNull)
+                        .HasConstraintName("FK_AdditionalUserRoles_Users"),
+                    j =>
+                    {
+                        j.HasKey("UserId", "RoleId");
+                        j.ToTable("AdditionalUserRoles");
+                    });
         });
 
         OnModelCreatingPartial(modelBuilder);

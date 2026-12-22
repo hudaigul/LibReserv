@@ -8,7 +8,7 @@ namespace LibReserv.Controllers;
 
 public class SeatsController(LibReservContext db) : Controller
 {
-    [HttpGet]
+    [AcceptVerbs("GET", "POST")]
     public async Task<IActionResult> Index(int? areaId, DateOnly? date, byte? startHour, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -16,7 +16,7 @@ public class SeatsController(LibReservContext db) : Controller
 
         var now = LibrarySchedule.Now;
         var today = DateOnly.FromDateTime(now);
-        var areas = await db.StudyAreas.OrderBy(a => a.Library.Name).ThenBy(a => a.Name)
+        var areas = await db.ActiveAreas().OrderBy(a => a.Library.Name).ThenBy(a => a.Name)
             .Select(a => new StudyAreaOption(a.Id, a.Library.Name, a.Name)).ToListAsync(cancellationToken);
         var hours = await db.BookingHours.OrderBy(h => h.StartHour).Select(h => h.StartHour)
             .ToListAsync(cancellationToken);
@@ -35,7 +35,7 @@ public class SeatsController(LibReservContext db) : Controller
         return View(new SeatPage(areas, hours, today, today.AddDays(LibrarySchedule.BookingDays - 1), results));
     }
 
-    [HttpGet]
+    [AcceptVerbs("GET", "POST")]
     public async Task<IActionResult> Results(int areaId, DateOnly? date, byte? startHour, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid || date is null || startHour is null)
@@ -57,13 +57,13 @@ public class SeatsController(LibReservContext db) : Controller
                 "Bu saat rezervasyona açık değil. İleri bir tarih veya saat seçin.");
         }
 
-        if (!await db.StudyAreas.AnyAsync(a => a.Id == areaId, cancellationToken))
+        if (!await db.ActiveAreas().AnyAsync(a => a.Id == areaId, cancellationToken))
             return new SeatResults(areaId, date, hour, false, [], "Çalışma salonu bulunamadı.");
 
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var active = db.SeatBookings.Where(b => b.BookingDate == date && b.StartHour == hour && b.CancelledAt == null);
+        var active = db.VisibleBookings().Where(b => b.BookingDate == date && b.StartHour == hour && b.CancelledAt == null);
         var hasOwnBooking = await active.AnyAsync(b => b.UserId == userId, cancellationToken);
-        var seats = await db.Seats.Where(s => s.StudyAreaId == areaId).OrderBy(s => s.Number)
+        var seats = await db.ActiveSeats().Where(s => s.StudyAreaId == areaId).OrderBy(s => s.Number)
             .Select(s => new SeatCard(s.Id, s.Number,
                 active.Any(b => b.SeatId == s.Id), active.Any(b => b.SeatId == s.Id && b.UserId == userId)))
             .ToListAsync(cancellationToken);
